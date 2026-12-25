@@ -1,3 +1,4 @@
+<img width="1910" height="908" alt="لقطة شاشة 2026-12-25 194456" src="https://github.com/user-attachments/assets/9cc9ff64-49d2-4840-84e8-2d749723e14e" />
 # Atlas — AI Document Assistant
 
 A local-first retrieval-augmented generation (RAG) workspace for asking questions about business documents in Arabic or English. Atlas combines local semantic retrieval, configurable AI providers, and a dedicated source-evidence panel.
