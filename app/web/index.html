@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Atlas — AI Document Assistant</title><link rel="stylesheet" href="/assets/style.css?v=2">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="library">
+    <a class="brand" href="#workspace" aria-label="Atlas workspace">
+      <span class="brand-mark"><i></i><i></i><i></i></span><span><strong>atlas<span>.</span></strong><small>Document intelligence</small></span>
+    </a>
+    <div class="library-head"><h2>Knowledge base</h2><span class="count" id="count">0</span></div>
+    <button id="dropzone" class="dropzone" type="button"><span class="upload-mark">＋</span><strong>Add a document</strong><small>Browse or drag files here</small><span class="formats">PDF · DOCX · TXT</span></button>
+    <input id="file" type="file" accept=".pdf,.docx,.txt" hidden>
+    <p id="uploadstatus" class="uploadstatus" aria-live="polite">Up to 10 MB per file</p>
+    <div class="library-label"><span>YOUR DOCUMENTS</span><button id="clearfilter" type="button">Search all</button></div>
+    <div id="documents" class="doclist" aria-live="polite"></div>
+    <div class="sidebar-bottom">
+      <div class="index-info"><div><span>Indexed passages</span><strong id="chunks">0</strong></div><div><span>Embedding model</span><strong id="embedding">—</strong></div></div>
+      <a class="api-link" href="/docs" target="_blank" rel="noopener">API documentation <span>↗</span></a>
+      <div class="connection"><span class="dot" id="statusdot"></span><span id="status">Connecting…</span></div>
+    </div>
+  </aside>
+  <main id="workspace">
+    <header class="topbar">
+      <div class="breadcrumb">Workspace <span>/</span> <strong>Document assistant</strong></div>
+      <div class="top-actions"><span id="scope" class="scope">All documents</span><button id="clearChat" class="outline" type="button">New chat <span>＋</span></button></div>
+    </header>
+    <div class="main-grid">
+      <section class="chat">
+        <div class="chat-heading"><div><h1>Ask your documents.</h1><p>Answers grounded in your own knowledge base.</p></div><span class="run-state" id="providerbadge">Ready</span></div>
+        <div id="messages" class="messages" aria-live="polite">
+          <div class="welcome">
+            <div class="hero-mark" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="page-icon"><i></i><i></i><i></i><i></i></div><span class="spark">✦</span></div>
+            <h2>Make sense of your documents.</h2>
+            <p>Upload a file and find what matters with a question.</p>
+            <div class="examples">
+              <button type="button" data-question="Summarize the key points in this document."><span class="example-mark">≡</span><span>Summarize key points<small>Get a concise overview</small></span><b>↗</b></button>
+              <button type="button" data-question="اعرض أهم المعلومات في المستند مع ذكر المصادر."><span class="example-mark arabic">ع</span><span dir="rtl">استخرج أهم المعلومات<small>إجابة باللغة العربية</small></span><b>↗</b></button>
+            </div>
+          </div>
+        </div>
+        <form id="askform">
+          <div class="composer">
+            <textarea id="question" dir="auto" placeholder="Ask a question about your documents…" required maxlength="2000" rows="2" aria-label="Question"></textarea>
+            <div class="composer-actions"><label class="provider-control"><span class="model-dot"></span><select id="provider" aria-label="AI provider"><option value="ollama">Ollama · Local</option><option value="openrouter">OpenRouter · Cloud</option><option value="auto">Local → Cloud</option></select></label><button id="send" class="primary" type="submit">Ask <span>↑</span></button></div>
+          </div>
+          <label id="cloudlabel" class="cloud-consent" hidden><input id="cloud" type="checkbox"> Allow question and retrieved excerpts to be sent to the cloud.</label>
+          <div class="composer-hint"><span>Each question is independent.</span><span>Verify answers against sources.</span></div>
+        </form>
+      </section>
+      <aside class="evidence">
+        <div class="evidence-heading"><div><h2>Evidence</h2><p>Retrieved source passages</p></div><span class="count" id="sourcecount">0</span></div>
+        <div id="sources" class="sources"><div class="evidence-empty"><div class="source-stack"><i></i><i></i><i></i></div><strong>No sources yet</strong><p>Ask a question to see the supporting passages here.</p></div></div>
+        <div class="evidence-footer"><span class="tiny-lock">◈</span> Embeddings stay on this device.</div>
+      </aside>
+    </div>
+  </main>
+</div>
+<script src="/assets/app.js?v=2"></script>
+</body>
+</html>
