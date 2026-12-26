@@ -38,6 +38,52 @@ class AppTests(unittest.TestCase):
         self.assertEqual(r.status_code,200,r.text)
         self.assertEqual(r.json()["provider"],"ollama")
         self.assertEqual(r.json()["sources"][0]["name"],"policy.txt")
+    def test_diagnostics_preserves_uncited_answer_without_retry(self):
+        self.seed()
+        with patch.object(models,"embed",AsyncMock(return_value=[[1,0]])), patch.object(
+                models,"generate",AsyncMock(return_value="SAR 500.")) as generate:
+            r=self.client.post("/api/ask",json={"question":"Travel limit?"})
+        self.assertEqual(r.json()["answer"],"SAR 500.")
+        self.assertEqual(r.json()["diagnostics"]["warnings"],["missing_citation"])
+        self.assertEqual(generate.await_count,1)
+        self.assertEqual(generate.call_args.args[0][0]["content"],rag.SYSTEM)
+
+    def test_diagnostics_warns_about_wrong_language_and_refs(self):
+        self.seed()
+        with patch.object(models,"embed",AsyncMock(return_value=[[1,0]])), patch.object(
+                models,"generate",AsyncMock(return_value="SAR 500 [9].")) as generate:
+            r=self.client.post("/api/ask",json={"question":"كم تعويض السفر؟"})
+        self.assertEqual(r.json()["answer"],"SAR 500 [9].")
+        self.assertEqual(set(r.json()["diagnostics"]["warnings"]),{"language_mismatch","unknown_citation"})
+        self.assertEqual(generate.await_count,1)
+
+    def test_diagnostics_does_not_require_citation_for_refusal(self):
+        self.seed()
+        with patch.object(models,"embed",AsyncMock(return_value=[[1,0]])), patch.object(
+                models,"generate",AsyncMock(return_value="The evidence does not contain any information.")):
+            r=self.client.post("/api/ask",json={"question":"CEO salary?"})
+        self.assertTrue(r.json()["diagnostics"]["possible_refusal"])
+        self.assertNotIn("missing_citation",r.json()["diagnostics"]["warnings"])
+
+    def test_top_k_controls_evidence_and_returns_timings(self):
+        import json
+        for index in range(5):
+            self.store.add(str(index),str(index)+".txt",str(index),config.EMBED_MODEL,
+                           [{"location":"Document","text":"Policy "+str(index)}],[[1,0]])
+        with patch.object(models,"embed",AsyncMock(return_value=[[1,0]])), patch.object(
+               models,"generate",AsyncMock(return_value="Policy [1].")) as generate:
+            r=self.client.post("/api/ask",json={"question":"Policy?","top_k":3})
+            self.assertEqual(r.status_code,200)
+            self.assertEqual(len(r.json()["sources"]),3)
+            self.assertEqual(r.json()["performance"]["retrieved_passages"],3)
+            self.assertGreaterEqual(r.json()["performance"]["generation_seconds"],0)
+            messages=generate.call_args.args[0]
+            self.assertEqual(messages[0]["content"],rag.SYSTEM)
+            self.assertEqual(len(json.loads(messages[1]["content"])["evidence"]),3)
+            r=self.client.post("/api/ask",json={"question":"Policy?","top_k":6})
+            self.assertEqual(r.status_code,422)
+            self.assertEqual(generate.await_count,1)
+
     def test_cloud_requires_consent(self):
         r=self.client.post("/api/ask",json={"question":"Travel?","provider":"openrouter"})
         self.assertEqual(r.status_code,400)
@@ -64,6 +110,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(r.status_code,403)
     def test_ui(self):
         self.assertIn("Ask your documents",self.client.get("/").text)
+        self.assertIn('id="topk"',self.client.get("/").text)
         self.assertEqual(self.client.get("/assets/app.js").status_code,200)
 
 class RetrievalTests(unittest.TestCase):

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Atlas — AI Document Assistant</title><link rel="stylesheet" href="/assets/style.css?v=2">
+<title>Atlas — AI Document Assistant</title><link rel="stylesheet" href="/assets/style.css?v=3">
 </head>
 <body>
 <div class="shell">
@@ -45,7 +45,7 @@
         <form id="askform">
           <div class="composer">
             <textarea id="question" dir="auto" placeholder="Ask a question about your documents…" required maxlength="2000" rows="2" aria-label="Question"></textarea>
-            <div class="composer-actions"><label class="provider-control"><span class="model-dot"></span><select id="provider" aria-label="AI provider"><option value="ollama">Ollama · Local</option><option value="openrouter">OpenRouter · Cloud</option><option value="auto">Local → Cloud</option></select></label><button id="send" class="primary" type="submit">Ask <span>↑</span></button></div>
+            <div class="composer-actions"><label class="provider-control"><span class="model-dot"></span><select id="provider" aria-label="AI provider"><option value="ollama">Ollama · Local</option><option value="openrouter">OpenRouter · Cloud</option><option value="auto">Local → Cloud</option></select></label><label class="provider-control"><select id="topk" aria-label="Retrieval mode"><option value="5">More context · 5</option><option value="3">Fast mode · 3</option></select></label><button id="send" class="primary" type="submit">Ask <span>↑</span></button></div>
           </div>
           <label id="cloudlabel" class="cloud-consent" hidden><input id="cloud" type="checkbox"> Allow question and retrieved excerpts to be sent to the cloud.</label>
           <div class="composer-hint"><span>Each question is independent.</span><span>Verify answers against sources.</span></div>
@@ -59,6 +59,6 @@
     </div>
   </main>
 </div>
-<script src="/assets/app.js?v=2"></script>
+<script src="/assets/app.js?v=3"></script>
 </body>
 </html>

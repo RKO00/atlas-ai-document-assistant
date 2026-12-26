@@ -8,3 +8,7 @@ data/
 *.sqlite*
 .pytest_cache/
 .DS_Store
+
+# Local evaluation results
+evaluation-report.json
+evaluation-*-report*.json

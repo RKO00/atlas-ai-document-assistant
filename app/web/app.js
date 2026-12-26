@@ -121,8 +121,22 @@ $("askform").onsubmit = async event => {
   $("sourcecount").textContent = "…"; $("providerbadge").textContent = "Working…";
   try {
     const result = await call("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({question,provider,allow_cloud:$("cloud").checked,document_ids:[...selected]})});
-    bubble(result.answer,"answer",result.provider ? result.provider.toUpperCase() : "ASSISTANT");
+      body:JSON.stringify({question,provider,allow_cloud:$("cloud").checked,document_ids:[...selected],top_k:Number($("topk").value)})});
+    const answerBubble = bubble(result.answer,"answer",result.provider ? result.provider.toUpperCase() : "ASSISTANT");
+    const warningLabels = {
+      missing_citation: "No inline citation was supplied. Check the retrieved passages.",
+      unknown_citation: "An inline citation does not match a retrieved passage.",
+      language_mismatch: "The reply may not match the question language."
+    };
+    for (const warning of result.diagnostics?.warnings || []) {
+      answerBubble.append(node("small", "⚠ " + (warningLabels[warning] || warning),"quality-warning"));
+    }
+    if (result.performance) {
+      const p = result.performance;
+      answerBubble.append(node("span", "RAG " + p.rag_total_seconds.toFixed(2) +
+        " s · Generation " + p.generation_seconds.toFixed(2) +
+        " s · " + p.retrieved_passages + " passages", "answer-timing"));
+    }
     $("providerbadge").textContent = result.provider || "No documents";
     $("sourcecount").textContent=result.sources.length;
     $("sources").replaceChildren();
@@ -141,6 +155,13 @@ $("askform").onsubmit = async event => {
 bindExamples();
 (async () => {
   try { const status=await call("/api/status");
+    if (Number.isInteger(status.top_k) && status.top_k >= 1 && status.top_k <= 5) {
+      if (![...$("topk").options].some(o => Number(o.value) === status.top_k)) {
+        const option=node("option","Configured · "+status.top_k);
+        option.value=String(status.top_k); $("topk").append(option);
+      }
+      $("topk").value=String(status.top_k);
+    }
     $("embedding").textContent=status.embedding_model; $("status").textContent="API online"; $("statusdot").classList.add("online"); await refresh();
   } catch(e) { $("status").textContent="API unavailable"; $("statusdot").classList.remove("online"); $("statusdot").classList.add("offline"); }
 })();

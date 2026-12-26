@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.concurrency import run_in_threadpool
 from app import config, models, rag
+from app.diagnostics import diagnostics
 from app.documents import extract, chunk_sections, MAX_UPLOAD
 from app.store import Store
 
@@ -30,6 +31,7 @@ class Question(BaseModel):
     question: str = Field(min_length=1,max_length=2000)
     provider: Literal["ollama","openrouter","auto"] = "ollama"
     allow_cloud: bool = False
+    top_k: int = Field(default=config.TOP_K, ge=1, le=5)
     document_ids: list[str] = Field(default_factory=list,max_length=100)
 
 @app.get("/",include_in_schema=False)
@@ -39,7 +41,7 @@ def home():
 @app.get("/api/status")
 def status():
     return {"status":"online","embedding_model":config.EMBED_MODEL,
-            "ollama_model":config.CHAT_MODEL,"openrouter_configured":bool(config.OPENROUTER_KEY)}
+            "ollama_model":config.CHAT_MODEL,"top_k":config.TOP_K,"openrouter_configured":bool(config.OPENROUTER_KEY)}
 
 @app.get("/api/documents")
 def documents():
@@ -79,8 +81,10 @@ async def ask(request: Question):
     if not request.question.strip():
         raise HTTPException(400,"Question cannot be blank.")
     try:
-        return await rag.answer(store,request.question.strip(),request.provider,
-                                request.allow_cloud,request.document_ids)
+        result = await rag.answer(store,request.question.strip(),request.provider,
+                                  request.allow_cloud,request.document_ids,request.top_k)
+        result["diagnostics"] = diagnostics(request.question.strip(), result["answer"], result["sources"])
+        return result
     except ValueError as exc:
         raise HTTPException(400,str(exc)) from exc
     except models.ProviderError as exc:
